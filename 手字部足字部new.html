@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>手部字和足部字分類遊戲</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        
+        body {
+            font-family: "標楷體", "KaiTi", "楷体", serif;
+            background-color: #f9f4ff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            color: #5a3d8a;
+        }
+        
+        h1 {
+            font-size: 3rem;
+            margin-bottom: 20px;
+            text-align: center;
+            color: #ff6b8b;
+            text-shadow: 2px 2px 0 #ffd166;
+        }
+        
+        .instructions {
+            font-size: 1.8rem;
+            text-align: center;
+            margin-bottom: 20px;
+            background-color: #fff;
+            padding: 15px;
+            border-radius: 15px;
+            max-width: 800px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        
+        .game-container {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            max-width: 1200px;
+            height: 85vh;
+            border: 8px solid #ffd166;
+            border-radius: 20px;
+            background-color: #fff;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .target-areas {
+            display: flex;
+            height: 65%;
+        }
+        
+        .target-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            position: relative;
+            background-size: contain;
+            background-position: center;
+            background-repeat: no-repeat;
+            transition: all 0.3s ease;
+            min-height: 250px;
+            overflow-y: auto;
+        }
+        
+        #hand-area {
+            background-color: rgba(255, 214, 102, 0.3);
+            border-right: 4px dashed #ff9e6d;
+        }
+        
+        #foot-area {
+            background-color: rgba(118, 215, 196, 0.3);
+            border-left: 4px dashed #4ecdc4;
+        }
+        
+        .area-title {
+            font-size: 2.5rem;
+            margin-bottom: 15px;
+            background-color: rgba(255, 255, 255, 0.8);
+            padding: 10px 20px;
+            border-radius: 15px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        
+        .dropped-characters {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+            min-height: 80px;
+            padding: 10px;
+            width: 100%;
+            transition: all 0.3s ease;
+        }
+        
+        .character-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+            padding: 15px;
+            height: 35%;
+            background-color: #e9f7ff;
+            border-top: 8px solid #a5d8ff;
+            overflow-y: auto;
+        }
+        
+        .character {
+            font-size: 3rem;
+            width: 80px;
+            height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #ffd166;
+            border-radius: 15px;
+            cursor: grab;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+            user-select: none;
+            border: 4px solid #ff9e6d;
+        }
+        
+        .character:hover {
+            transform: scale(1.1);
+            background-color: #ffb347;
+        }
+        
+        .character.dragging {
+            opacity: 0.7;
+            transform: scale(1.05);
+        }
+        
+        .character.correct {
+            background-color: #a8e6cf;
+            border-color: #4ecdc4;
+        }
+        
+        .character.incorrect {
+            background-color: #ffaaa5;
+            border-color: #ff6b6b;
+            animation: shake 0.5s;
+        }
+        
+        .feedback {
+            font-size: 3rem;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 10;
+            animation: fadeOut 1s forwards;
+        }
+        
+        .result-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(255, 255, 255, 0.95);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            display: none;
+        }
+        
+        .stars {
+            font-size: 5rem;
+            margin: 20px 0;
+            color: #ffd166;
+        }
+        
+        .result-message {
+            font-size: 3rem;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        
+        .restart-btn {
+            font-size: 2rem;
+            padding: 15px 30px;
+            background-color: #ff6b8b;
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-family: "標楷體", "KaiTi", "楷体", serif;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            transition: all 0.3s ease;
+        }
+        
+        .restart-btn:hover {
+            background-color: #ff4d6d;
+            transform: scale(1.05);
+        }
+        
+        .firework {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            pointer-events: none;
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-10px); }
+            40%, 80% { transform: translateX(10px); }
+        }
+        
+        @keyframes fadeOut {
+            0% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+        
+        /* 響應式設計 */
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2.2rem;
+            }
+            
+            .instructions {
+                font-size: 1.4rem;
+            }
+            
+            .area-title {
+                font-size: 1.8rem;
+            }
+            
+            .character {
+                font-size: 2.5rem;
+                width: 70px;
+                height: 70px;
+            }
+            
+            .result-message {
+                font-size: 2.2rem;
+            }
+            
+            .stars {
+                font-size: 4rem;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            h1 {
+                font-size: 1.8rem;
+            }
+            
+            .instructions {
+                font-size: 1.2rem;
+            }
+            
+            .area-title {
+                font-size: 1.5rem;
+            }
+            
+            .character {
+                font-size: 2rem;
+                width: 60px;
+                height: 60px;
+            }
+            
+            .result-message {
+                font-size: 1.8rem;
+            }
+            
+            .stars {
+                font-size: 3rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>手部字和足部字分類遊戲</h1>
+    
+    <div class="instructions">
+        將下面的漢字拖放到正確的區域！手部字放到🖐️區域，足部字放到🦶區域。
+    </div>
+    
+    <div class="game-container">
+        <div class="target-areas">
+            <div class="target-area" id="hand-area" data-type="hand">
+                <div class="area-title">手部字 🖐️</div>
+                <div class="dropped-characters" id="hand-dropped"></div>
+            </div>
+            <div class="target-area" id="foot-area" data-type="foot">
+                <div class="area-title">足部字 🦶</div>
+                <div class="dropped-characters" id="foot-dropped"></div>
+            </div>
+        </div>
+        
+        <div class="character-container" id="character-container">
+            <!-- 漢字將由JavaScript動態生成 -->
+        </div>
+    </div>
+    
+    <div class="result-screen" id="result-screen">
+        <div class="result-message" id="result-message"></div>
+        <div class="stars" id="stars"></div>
+        <button class="restart-btn" id="restart-btn">再玩一次</button>
+    </div>
+
+    <script>
+        // 遊戲數據
+        const gameData = {
+            handCharacters: ['打', '拍', '抓', '推', '拉'],
+            footCharacters: ['跑', '跳', '踢', '踩', '踏'],
+            correctCount: 0,
+            totalCharacters: 10,
+            droppedCharacters: {
+                hand: [],
+                foot: []
+            }
+        };
+
+        // 初始化遊戲
+        function initGame() {
+            const container = document.getElementById('character-container');
+            container.innerHTML = '';
+            
+            // 合併所有漢字並隨機排序
+            const allCharacters = [...gameData.handCharacters, ...gameData.footCharacters];
+            shuffleArray(allCharacters);
+            
+            // 創建漢字元素
+            allCharacters.forEach(char => {
+                const charElement = document.createElement('div');
+                charElement.className = 'character';
+                charElement.textContent = char;
+                charElement.draggable = true;
+                charElement.dataset.char = char;
+                charElement.dataset.type = gameData.handCharacters.includes(char) ? 'hand' : 'foot';
+                
+                // 添加拖拽事件
+                charElement.addEventListener('dragstart', handleDragStart);
+                charElement.addEventListener('dragend', handleDragEnd);
+                
+                container.appendChild(charElement);
+            });
+            
+            // 重置遊戲狀態
+            gameData.correctCount = 0;
+            gameData.droppedCharacters = { hand: [], foot: [] };
+            
+            // 清空放置區域
+            document.getElementById('hand-dropped').innerHTML = '';
+            document.getElementById('foot-dropped').innerHTML = '';
+            
+            // 隱藏結果畫面
+            document.getElementById('result-screen').style.display = 'none';
+        }
+
+        // 隨機排序數組
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        // 處理拖拽開始
+        function handleDragStart(e) {
+            e.dataTransfer.setData('text/plain', e.target.dataset.char);
+            e.target.classList.add('dragging');
+        }
+
+        // 處理拖拽結束
+        function handleDragEnd(e) {
+            e.target.classList.remove('dragging');
+        }
+
+        // 處理放置
+        function handleDrop(e) {
+            e.preventDefault();
+            const char = e.dataTransfer.getData('text/plain');
+            const targetType = e.currentTarget.dataset.type;
+            const charType = gameData.handCharacters.includes(char) ? 'hand' : 'foot';
+            
+            // 檢查是否已經放置過
+            if (gameData.droppedCharacters.hand.includes(char) || 
+                gameData.droppedCharacters.foot.includes(char)) {
+                return;
+            }
+            
+            // 創建反饋元素
+            const feedback = document.createElement('div');
+            feedback.className = 'feedback';
+            
+            // 檢查放置是否正確
+            if (targetType === charType) {
+                feedback.textContent = '✅';
+                gameData.correctCount++;
+                
+                // 將字符添加到正確的區域
+                const charElement = document.createElement('div');
+                charElement.className = 'character correct';
+                charElement.textContent = char;
+                charElement.dataset.char = char;
+                
+                const droppedArea = e.currentTarget.querySelector('.dropped-characters');
+                droppedArea.appendChild(charElement);
+                gameData.droppedCharacters[targetType].push(char);
+                
+                // 從原始容器中移除
+                const originalChar = document.querySelector(`.character[data-char="${char}"]:not(.correct)`);
+                if (originalChar) {
+                    originalChar.remove();
+                }
+            } else {
+                feedback.textContent = '❌';
+                
+                // 找到正確的目標區域
+                const correctArea = document.getElementById(`${charType}-area`);
+                const correctDroppedArea = correctArea.querySelector('.dropped-characters');
+                
+                // 將字符添加到正確的區域
+                const charElement = document.createElement('div');
+                charElement.className = 'character correct';
+                charElement.textContent = char;
+                charElement.dataset.char = char;
+                
+                correctDroppedArea.appendChild(charElement);
+                gameData.droppedCharacters[charType].push(char);
+                
+                // 從原始容器中移除
+                const originalChar = document.querySelector(`.character[data-char="${char}"]:not(.correct)`);
+                if (originalChar) {
+                    originalChar.remove();
+                }
+            }
+            
+            // 顯示反饋
+            e.currentTarget.appendChild(feedback);
+            setTimeout(() => {
+                feedback.remove();
+            }, 1000);
+            
+            // 檢查遊戲是否結束
+            if (gameData.droppedCharacters.hand.length + gameData.droppedCharacters.foot.length === gameData.totalCharacters) {
+                setTimeout(showResult, 1000);
+            }
+        }
+
+        // 顯示遊戲結果
+        function showResult() {
+            const resultScreen = document.getElementById('result-screen');
+            const resultMessage = document.getElementById('result-message');
+            const stars = document.getElementById('stars');
+            
+            resultScreen.style.display = 'flex';
+            
+            // 計算星星數量 - 根據✅次數
+            let starCount = 0;
+            if (gameData.correctCount >= 10) starCount = 3;
+            else if (gameData.correctCount >= 4) starCount = 2;
+            else starCount = 1; // ✅ 0-3次獲1粒星
+            
+            // 顯示星星
+            stars.innerHTML = '★'.repeat(starCount);
+            
+            // 顯示消息
+            if (starCount === 3) {
+                resultMessage.textContent = '太棒了！全部答對！';
+                createFireworks();
+            } else if (starCount === 2) {
+                resultMessage.textContent = '做得很好！繼續加油！';
+            } else {
+                resultMessage.textContent = '不錯哦！再試一次會更好！';
+            }
+        }
+
+        // 創建煙花效果
+        function createFireworks() {
+            const colors = ['#ff6b8b', '#ffd166', '#4ecdc4', '#a8e6cf', '#ff9e6d'];
+            const container = document.getElementById('result-screen');
+            
+            for (let i = 0; i < 50; i++) {
+                const firework = document.createElement('div');
+                firework.className = 'firework';
+                firework.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                firework.style.left = `${Math.random() * 100}%`;
+                firework.style.top = `${Math.random() * 100}%`;
+                
+                container.appendChild(firework);
+                
+                // 煙花動畫
+                const size = Math.random() * 30 + 10;
+                const duration = Math.random() * 1 + 0.5;
+                
+                firework.animate([
+                    { transform: 'scale(0)', opacity: 1 },
+                    { transform: `scale(${size})`, opacity: 0 }
+                ], {
+                    duration: duration * 1000,
+                    easing: 'cubic-bezier(0, .9, .57, 1)',
+                    fill: 'forwards'
+                });
+                
+                // 移除元素
+                setTimeout(() => {
+                    firework.remove();
+                }, duration * 1000);
+            }
+        }
+
+        // 初始化事件監聽器
+        function initEventListeners() {
+            // 放置區域事件
+            const dropAreas = document.querySelectorAll('.target-area');
+            dropAreas.forEach(area => {
+                area.addEventListener('dragover', e => e.preventDefault());
+                area.addEventListener('drop', handleDrop);
+            });
+            
+            // 重新開始按鈕
+            document.getElementById('restart-btn').addEventListener('click', initGame);
+        }
+
+        // 頁面加載完成後初始化遊戲
+        document.addEventListener('DOMContentLoaded', () => {
+            initGame();
+            initEventListeners();
+        });
+    </script>
+</body>
+</html>
